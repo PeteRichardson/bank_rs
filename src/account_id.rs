@@ -4,7 +4,7 @@ use std::ops::Add;
 
 #[derive(Debug, PartialEq, Eq, Copy, Clone, PartialOrd)]
 pub struct AccountId {
-    id: u32,
+    id: u64,
 }
 
 impl Display for AccountId {
@@ -13,36 +13,36 @@ impl Display for AccountId {
     }
 }
 
-impl PartialOrd<u32> for AccountId {
-    fn partial_cmp(&self, other: &u32) -> Option<Ordering> {
+impl PartialOrd<u64> for AccountId {
+    fn partial_cmp(&self, other: &u64) -> Option<Ordering> {
         self.id.partial_cmp(other)
     }
 }
 
-impl PartialEq<u32> for AccountId {
-    fn eq(&self, other: &u32) -> bool {
+impl PartialEq<u64> for AccountId {
+    fn eq(&self, other: &u64) -> bool {
         self.id == *other
     }
 }
 
-impl Add<u32> for AccountId {
+impl Add<u64> for AccountId {
     type Output = AccountId;
 
-    fn add(self, other: u32) -> AccountId {
+    fn add(self, other: u64) -> AccountId {
         AccountId {
             id: self.id + other,
         }
     }
 }
 
-impl From<u32> for AccountId {
-    fn from(id: u32) -> Self {
+impl From<u64> for AccountId {
+    fn from(id: u64) -> Self {
         AccountId { id }
     }
 }
 
-impl From<AccountId> for u32 {
-    fn from(id: AccountId) -> u32 {
+impl From<AccountId> for u64 {
+    fn from(id: AccountId) -> u64 {
         id.id
     }
 }
