@@ -1,5 +1,6 @@
 use crate::account::Account;
 use crate::account_id::AccountId;
+use rust_decimal::Decimal;
 use std::fmt::Display;
 
 pub struct Bank {
@@ -23,7 +24,7 @@ impl Bank {
         }
         AccountId::from(id + 1)
     }
-    pub fn create_account(&mut self, balance: f64) -> Account {
+    pub fn create_account(&mut self, balance: Decimal) -> Account {
         let id = self.unique_account_id();
         let account = Account::new(id, balance);
         self.accounts.push(account.clone());
@@ -53,14 +54,14 @@ mod tests {
     #[test]
     fn test_add_account() {
         let mut b = Bank::new("NewAccount Bank!");
-        let a = Account::new(23.into(), 100.0);
+        let a = Account::new(23.into(), Decimal::from(100));
         b.add_account(a);
         assert_eq!(b.accounts.len(), 1)
     }
 
     #[test]
     fn test_create_account() {
-        let initial_balance = 66.0;
+        let initial_balance = Decimal::from(66);
         let mut b = Bank::new("CreateAccount Bank");
         b.create_account(initial_balance);
         assert_eq!(b.accounts.len(), 1);
