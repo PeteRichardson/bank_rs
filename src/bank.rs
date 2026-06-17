@@ -2,6 +2,7 @@ use crate::account::Account;
 use crate::account_id::AccountId;
 use log::{debug, info, warn};
 use rust_decimal::Decimal;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::time::SystemTime;
 
@@ -44,6 +45,7 @@ pub struct Bank {
     pub name: String,
     accounts: Vec<Account>,
     next_id: u64,
+    name_index: BTreeMap<String, AccountId>,
 }
 
 impl Bank {
@@ -53,6 +55,7 @@ impl Bank {
             name: name.to_string(),
             accounts: vec![],
             next_id: 1,
+            name_index: BTreeMap::new(),
         }
     }
 
@@ -76,6 +79,10 @@ impl Bank {
                 "bank::from_accounts", name, acct_name, id, bal
             );
         }
+        let mut name_index = BTreeMap::new();
+        for (id, acct_name, _) in &accounts {
+            name_index.entry(acct_name.clone()).or_insert(*id);
+        }
         Self {
             name: name.to_string(),
             accounts: accounts
@@ -83,6 +90,7 @@ impl Bank {
                 .map(|(id, acct_name, bal)| Account::new(id, acct_name, bal))
                 .collect(),
             next_id,
+            name_index,
         }
     }
 
@@ -91,6 +99,7 @@ impl Bank {
         let id = AccountId::from(self.next_id);
         self.next_id += 1;
         self.accounts.push(Account::new(id, name.to_string(), balance));
+        self.name_index.entry(name.to_string()).or_insert(id);
         info!(
             "{:<20} bank=\"{}\" acct=\"{:<10}[{:>3}]\" bal={:>10.2}->{:>10.2}",
             "bank::create_account",
@@ -227,7 +236,10 @@ impl Bank {
     }
 
     fn find_by_name(&self, name: &str) -> Option<&Account> {
-        let result = self.accounts.iter().find(|a| a.name == name);
+        let result = self
+            .name_index
+            .get(name)
+            .and_then(|id| self.accounts.iter().find(|a| a.id == *id));
         debug!(
             "{:<20} bank=\"{}\" name=\"{}\" found={}",
             "bank::find_by_name",
@@ -240,7 +252,10 @@ impl Bank {
 
     #[allow(dead_code)]
     fn find_mut_by_name(&mut self, name: &str) -> Option<&mut Account> {
-        let result = self.accounts.iter_mut().find(|a| a.name == name);
+        let result = match self.name_index.get(name) {
+            Some(id) => self.accounts.iter_mut().find(|a| a.id == *id),
+            None => None,
+        };
         debug!(
             "{:<20} bank=\"{}\" name=\"{}\" found={}",
             "bank::find_mut_by_name",
@@ -318,6 +333,16 @@ mod tests {
         let mut b = Bank::new("Test Bank");
         let _ = b.create_account("checking", Decimal::from(100));
         let acct = b.find_by_name("checking").unwrap();
+        assert_eq!(acct.balance, Decimal::from(100));
+    }
+
+    #[test]
+    fn test_find_by_name_duplicate_keeps_first() {
+        let mut b = Bank::new("Test Bank");
+        let first_id = b.create_account("checking", Decimal::from(100));
+        let _second_id = b.create_account("checking", Decimal::from(200));
+        let acct = b.find_by_name("checking").unwrap();
+        assert_eq!(acct.id, first_id);
         assert_eq!(acct.balance, Decimal::from(100));
     }
 
