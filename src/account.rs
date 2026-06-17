@@ -1,16 +1,24 @@
 use crate::account_id::AccountId;
 use rust_decimal::Decimal;
 use std::fmt;
+use std::time::SystemTime;
 
 #[derive(Clone)]
 pub(crate) struct Account {
     pub(crate) id: AccountId,
+    pub(crate) name: String,
     pub(crate) balance: Decimal,
+    pub(crate) last_activity: SystemTime,
 }
 
 impl Account {
-    pub(crate) fn new(id: AccountId, balance: Decimal) -> Self {
-        Self { id, balance }
+    pub(crate) fn new(id: AccountId, name: String, balance: Decimal) -> Self {
+        Self {
+            id,
+            name,
+            balance,
+            last_activity: SystemTime::now(),
+        }
     }
 }
 
@@ -26,13 +34,13 @@ mod tests {
 
     #[test]
     fn test_new_empty() {
-        let acct = Account::new(45.into(), Decimal::ZERO);
+        let acct = Account::new(45.into(), "test".to_string(), Decimal::ZERO);
         assert_eq!(acct.balance, Decimal::ZERO);
     }
 
     #[test]
     fn test_new_nonempty() {
-        let acct = Account::new(45.into(), Decimal::from(100));
+        let acct = Account::new(45.into(), "test".to_string(), Decimal::from(100));
         assert_eq!(acct.balance, Decimal::from(100));
     }
 }

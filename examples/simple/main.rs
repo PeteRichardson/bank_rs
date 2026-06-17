@@ -24,8 +24,8 @@ fn main() {
 
     let mut a_bank = Bank::new("pete's bank");
 
-    let checking_id = a_bank.create_account(Decimal::from(100));
-    let savings_id = a_bank.create_account(Decimal::from(1000));
+    let checking_id = a_bank.create_account("checking", Decimal::from(100));
+    let savings_id = a_bank.create_account("savings", Decimal::from(1000));
 
     a_bank.deposit(checking_id, Decimal::from(50)).unwrap();
     a_bank.withdraw(savings_id, Decimal::from(200)).unwrap();
