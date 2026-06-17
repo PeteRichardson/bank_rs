@@ -1,5 +1,6 @@
 use crate::account::Account;
 use crate::account_id::AccountId;
+use log::{debug, info, warn};
 use rust_decimal::Decimal;
 use std::fmt;
 
@@ -39,6 +40,7 @@ pub struct Bank {
 
 impl Bank {
     pub fn new(name: &str) -> Self {
+        info!("{:<20} bank=\"{}\"", "bank::new", name);
         Self {
             name: name.to_string(),
             accounts: vec![],
@@ -53,6 +55,10 @@ impl Bank {
             .max()
             .unwrap_or(0)
             + 1;
+        info!("{:<20} bank=\"{}\" count={} next_id={}", "bank::from_accounts", name, accounts.len(), next_id);
+        for (id, bal) in &accounts {
+            info!("{:<20} bank=\"{}\" id={:>4} balance={:>10.2}", "bank::from_accounts", name, id, bal);
+        }
         Self {
             name: name.to_string(),
             accounts: accounts
@@ -67,25 +73,49 @@ impl Bank {
         let id = AccountId::from(self.next_id);
         self.next_id += 1;
         self.accounts.push(Account::new(id, balance));
+        info!("{:<20} bank=\"{}\" id={:>4} balance={:>10.2}->{:>10.2}", "bank::create_account", self.name, id, Decimal::ZERO, balance);
         id
     }
 
     pub fn deposit(&mut self, id: AccountId, amount: Decimal) -> Result<(), BankError> {
-        let account = self.find_mut(id).ok_or(BankError::AccountNotFound)?;
-        account.balance += amount;
-        Ok(())
+        match self.find_mut(id) {
+            None => {
+                warn!("{:<20} bank=\"{}\" id={:>4} account_not_found         amount={:>10.2}", "bank::deposit", self.name, id, amount);
+                Err(BankError::AccountNotFound)
+            }
+            Some(account) => {
+                let before = account.balance;
+                account.balance += amount;
+                let after = account.balance;
+                info!("{:<20} bank=\"{}\" id={:>4} balance={:>10.2}->{:>10.2} amount={:>10.2}", "bank::deposit", self.name, id, before, after, amount);
+                Ok(())
+            }
+        }
     }
 
     pub fn withdraw(&mut self, id: AccountId, amount: Decimal) -> Result<(), BankError> {
-        let account = self.find_mut(id).ok_or(BankError::AccountNotFound)?;
-        if account.balance < amount {
-            return Err(BankError::InsufficientFunds);
+        match self.find_mut(id) {
+            None => {
+                warn!("{:<20} bank=\"{}\" id={:>4} account_not_found         amount={:>10.2}", "bank::withdraw", self.name, id, amount);
+                Err(BankError::AccountNotFound)
+            }
+            Some(account) => {
+                if account.balance < amount {
+                    let balance = account.balance;
+                    warn!("{:<20} bank=\"{}\" id={:>4} balance={:>10.2} insufficient_funds amount={:>10.2}", "bank::withdraw", self.name, id, balance, amount);
+                    return Err(BankError::InsufficientFunds);
+                }
+                let before = account.balance;
+                account.balance -= amount;
+                let after = account.balance;
+                info!("{:<20} bank=\"{}\" id={:>4} balance={:>10.2}->{:>10.2} amount={:>10.2}", "bank::withdraw", self.name, id, before, after, amount);
+                Ok(())
+            }
         }
-        account.balance -= amount;
-        Ok(())
     }
 
     pub fn summary(&self, id: AccountId) -> Option<AccountSummary> {
+        debug!("{:<20} bank=\"{}\" id={:>4}", "bank::summary", self.name, id);
         self.find(id).map(|a| AccountSummary {
             id: a.id,
             balance: a.balance,
@@ -93,6 +123,7 @@ impl Bank {
     }
 
     pub fn summaries(&self) -> Vec<AccountSummary> {
+        debug!("{:<20} bank=\"{}\" count={}", "bank::summaries", self.name, self.accounts.len());
         self.accounts
             .iter()
             .map(|a| AccountSummary {
@@ -103,11 +134,15 @@ impl Bank {
     }
 
     fn find(&self, id: AccountId) -> Option<&Account> {
-        self.accounts.iter().find(|a| a.id == id)
+        let result = self.accounts.iter().find(|a| a.id == id);
+        debug!("{:<20} bank=\"{}\" id={:>4} found={}", "bank::find", self.name, id, result.is_some());
+        result
     }
 
     fn find_mut(&mut self, id: AccountId) -> Option<&mut Account> {
-        self.accounts.iter_mut().find(|a| a.id == id)
+        let result = self.accounts.iter_mut().find(|a| a.id == id);
+        debug!("{:<20} bank=\"{}\" id={:>4} found={}", "bank::find_mut", self.name, id, result.is_some());
+        result
     }
 }
 
