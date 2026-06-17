@@ -1,8 +1,7 @@
-use std::cmp::Ordering;
 use std::fmt::Display;
 use std::ops::Add;
 
-#[derive(Debug, PartialEq, Eq, Copy, Clone, PartialOrd)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, PartialOrd, Ord)]
 pub struct AccountId {
     id: u64,
 }
@@ -13,17 +12,6 @@ impl Display for AccountId {
     }
 }
 
-impl PartialOrd<u64> for AccountId {
-    fn partial_cmp(&self, other: &u64) -> Option<Ordering> {
-        self.id.partial_cmp(other)
-    }
-}
-
-impl PartialEq<u64> for AccountId {
-    fn eq(&self, other: &u64) -> bool {
-        self.id == *other
-    }
-}
 
 impl Add<u64> for AccountId {
     type Output = AccountId;

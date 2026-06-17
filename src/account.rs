@@ -3,20 +3,20 @@ use rust_decimal::Decimal;
 use std::fmt;
 
 #[derive(Clone)]
-pub struct Account {
-    pub id: AccountId,
-    pub balance: Decimal,
+pub(crate) struct Account {
+    pub(crate) id: AccountId,
+    pub(crate) balance: Decimal,
 }
 
 impl Account {
-    pub fn new(id: AccountId, balance: Decimal) -> Self {
+    pub(crate) fn new(id: AccountId, balance: Decimal) -> Self {
         Self { id, balance }
     }
 }
 
 impl fmt::Display for Account {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "\tAccount({}): balance = ${:.2}", &self.id, self.balance)
+        write!(f, "\tAccount({}): balance = ${:.2}", self.id, self.balance)
     }
 }
 
