@@ -3,7 +3,7 @@ use rust_decimal::Decimal;
 use std::fmt;
 use std::time::SystemTime;
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub(crate) struct Account {
     pub(crate) id: AccountId,
     pub(crate) name: String,

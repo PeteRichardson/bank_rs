@@ -39,6 +39,7 @@ impl fmt::Display for AccountSummary {
     }
 }
 
+#[derive(Debug)]
 pub struct Bank {
     pub name: String,
     accounts: Vec<Account>,
