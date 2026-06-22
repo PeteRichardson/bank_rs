@@ -1,6 +1,10 @@
 use std::fmt::Display;
 use std::ops::Add;
 
+/// Opaque identifier for a bank account.
+///
+/// A newtype over `u64` that prevents accidental mixing of raw integers and
+/// account IDs at function-call boundaries.
 #[derive(Debug, PartialEq, Eq, Copy, Clone, PartialOrd, Ord)]
 pub struct AccountId {
     id: u64,

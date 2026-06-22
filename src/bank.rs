@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::time::SystemTime;
 
+/// Errors that can arise from mutating bank operations.
 #[derive(Debug)]
 pub enum BankError {
     AccountNotFound,
@@ -23,6 +24,9 @@ impl fmt::Display for BankError {
 
 impl std::error::Error for BankError {}
 
+/// A point-in-time snapshot of an account, returned by the `summary*` methods.
+///
+/// This is the only public view of account data; [`Account`] itself is crate-internal.
 pub struct AccountSummary {
     pub id: AccountId,
     pub name: String,
@@ -40,15 +44,17 @@ impl fmt::Display for AccountSummary {
     }
 }
 
+/// Aggregate root for the bank domain; owns all [`Account`] state.
 #[derive(Debug)]
 pub struct Bank {
     pub name: String,
     accounts: Vec<Account>,
-    next_id: u64,
-    name_index: BTreeMap<String, AccountId>,
+    next_id: u64,                            // monotonic counter; avoids scanning for max ID on every create
+    name_index: BTreeMap<String, AccountId>, // first registration wins when two accounts share a name
 }
 
 impl Bank {
+    /// Creates an empty bank with no accounts.
     pub fn new(name: &str) -> Self {
         info!("{:<20} bank=\"{}\"", "bank::new", name);
         Self {
@@ -59,6 +65,10 @@ impl Bank {
         }
     }
 
+    /// Bulk-loads a bank from an existing set of accounts.
+    ///
+    /// `next_id` is derived from `max(id) + 1` so subsequent `create_account`
+    /// calls never collide with the loaded IDs.
     pub fn from_accounts(name: &str, accounts: Vec<(AccountId, String, Decimal)>) -> Self {
         let next_id = accounts
             .iter()
@@ -94,6 +104,10 @@ impl Bank {
         }
     }
 
+    /// Creates and registers a new account, returning its assigned `AccountId`.
+    ///
+    /// The returned ID is the only handle for later deposits, withdrawals, and
+    /// ID-based lookups — callers must retain it (`#[must_use]` enforces this).
     #[must_use]
     pub fn create_account(&mut self, name: &str, balance: Decimal) -> AccountId {
         let id = AccountId::from(self.next_id);
@@ -112,6 +126,9 @@ impl Bank {
         id
     }
 
+    /// Deposits `amount` into the account identified by `id`.
+    ///
+    /// Returns [`BankError::AccountNotFound`] if no account has that ID.
     pub fn deposit(&mut self, id: AccountId, amount: Decimal) -> Result<(), BankError> {
         match self.find_mut_by_id(id) {
             None => {
@@ -136,6 +153,10 @@ impl Bank {
         }
     }
 
+    /// Withdraws `amount` from the account identified by `id`.
+    ///
+    /// Returns [`BankError::AccountNotFound`] if the account does not exist, or
+    /// [`BankError::InsufficientFunds`] if the balance would go negative.
     pub fn withdraw(&mut self, id: AccountId, amount: Decimal) -> Result<(), BankError> {
         match self.find_mut_by_id(id) {
             None => {
@@ -169,6 +190,7 @@ impl Bank {
         }
     }
 
+    /// Returns a snapshot of the account with the given ID, or `None` if not found.
     pub fn summary(&self, id: AccountId) -> Option<AccountSummary> {
         debug!(
             "{:<20} bank=\"{}\" id={:>4}",
@@ -182,6 +204,9 @@ impl Bank {
         })
     }
 
+    /// Returns a snapshot of the account with the given name, or `None` if not found.
+    ///
+    /// When multiple accounts share a name, returns the first-registered one.
     pub fn summary_by_name(&self, name: &str) -> Option<AccountSummary> {
         debug!(
             "{:<20} bank=\"{}\" name=\"{}\"",
@@ -195,6 +220,7 @@ impl Bank {
         })
     }
 
+    /// Returns snapshots of all accounts in insertion order.
     pub fn summaries(&self) -> Vec<AccountSummary> {
         debug!(
             "{:<20} bank=\"{}\" count={}",
@@ -236,6 +262,9 @@ impl Bank {
     }
 
     fn find_by_name(&self, name: &str) -> Option<&Account> {
+        // Resolve name → ID via the index, then scan `accounts` for the matching
+        // entry. Storing IDs rather than direct references avoids self-referential
+        // borrows that the borrow checker cannot verify.
         let result = self
             .name_index
             .get(name)

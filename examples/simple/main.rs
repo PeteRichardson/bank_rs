@@ -10,6 +10,8 @@ struct Args {
     log_level: LevelFilter,
 }
 
+// Demonstrates the basic Bank API: creating accounts, depositing, and withdrawing.
+// Pass -d <level> (e.g. `-d debug`) to adjust log verbosity.
 fn main() {
     let args = Args::parse();
 

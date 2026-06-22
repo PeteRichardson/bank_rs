@@ -3,6 +3,10 @@ use rust_decimal::Decimal;
 use std::fmt;
 use std::time::SystemTime;
 
+/// Internal account state; never exposed directly outside the crate.
+///
+/// All external reads go through [`Bank::summary`] / [`Bank::summaries`],
+/// which project this into [`crate::bank::AccountSummary`].
 #[derive(Debug, Clone)]
 pub(crate) struct Account {
     pub(crate) id: AccountId,
@@ -12,6 +16,7 @@ pub(crate) struct Account {
 }
 
 impl Account {
+    /// Creates a new account with `last_activity` set to the current wall-clock time.
     pub(crate) fn new(id: AccountId, name: String, balance: Decimal) -> Self {
         Self {
             id,
